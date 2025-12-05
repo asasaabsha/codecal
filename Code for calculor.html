@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MRP Calculator + Billing System</title>
+
+<style>
+  body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f2f2f2;
+  }
+
+  .container {
+    display: flex;
+    height: 100vh;
+    transition: all 0.4s ease;
+  }
+
+  /* LEFT (MRP CALCULATOR) */
+  .calculator {
+    width: 100%;
+    padding: 20px;
+    background: #fff;
+    border-right: 2px solid #ddd;
+    transition: width 0.4s ease;
+  }
+
+  /* RIGHT (BILLING PANEL) */
+  .billing {
+    width: 0;
+    padding: 20px;
+    overflow-y: auto;
+    background: #fafafa;
+    border-left: 2px solid #ddd;
+    transition: width 0.4s ease;
+  }
+
+  .billing.open {
+    width: 50%;
+  }
+
+  label {
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 6px;
+  }
+
+  input, select {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 15px;
+    font-size: 16px;
+    border: 2px solid #ccc;
+    border-radius: 6px;
+  }
+
+  /* CODE NO styling */
+  #code-no {
+    font-size: 1.7em;
+    font-weight: 900;
+    border: 2px solid #4CAF50;
+  }
+
+  /* ABU CODE styling */
+  #abu-code-no {
+    font-size: 1.4em;
+    font-weight: bold;
+    color: red;
+    border: 2px solid red;
+  }
+
+  /* CALCULATE BUTTON */
+  .calc-btn {
+    width: 100%;
+    padding: 15px;
+    background: #2196F3;
+    color: white;
+    font-size: 18px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    margin-bottom: 20px;
+  }
+
+  /* REAL SLIDE BUTTON */
+  .slide-container {
+    width: 100%;
+    background: #ddd;
+    border-radius: 50px;
+    overflow: hidden;
+    height: 60px;
+    position: relative;
+    margin-bottom: 20px;
+  }
+
+  .slide-handle {
+    height: 100%;
+    width: 150px;
+    background: #4CAF50;
+    position: absolute;
+    left: 0;
+    top: 0;
+    border-radius: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: bold;
+    font-size: 18px;
+    cursor: grab;
+    transition: left 0.2s ease-out;
+  }
+
+  .slide-text {
+    text-align: center;
+    line-height: 60px;
+    width: 100%;
+    font-size: 20px;
+    color: #555;
+    font-weight: bold;
+  }
+
+  /* TOGGLE BILLING BUTTON */
+  .toggle-billing-btn {
+    width: 100%;
+    padding: 12px;
+    background: #FF9800;
+    color: white;
+    font-size: 16px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    margin-bottom: 20px;
+  }
+
+  /* BILLING TABLE */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+  }
+  th, td {
+    border: 1px solid #bbb;
+    padding: 10px;
+    text-align: center;
+    font-size: 18px;
+  }
+  th {
+    background: #eee;
+    font-weight: bold;
+  }
+
+  .delete-btn {
+    cursor: pointer;
+    font-size: 20px;
+    color: red;
+    font-weight: bold;
+  }
+
+  /* TOTAL */
+  #grand-total {
+    margin-top: 20px;
+    font-size: 22px;
+    font-weight: bold;
+  }
+
+  /* POPUP MODAL */
+  .modal {
+    display: none;
+    position: fixed;
+    z-index: 10;
+    left: 0;
+    top: 0;
+    height: 100%;
+    width: 100%;
+    background: rgba(0,0,0,0.4);
+  }
+
+  .modal-content {
+    background: #fff;
+    padding: 20px;
+    width: 90%;
+    max-width: 350px;
+    margin: 100px auto;
+    border-radius: 10px;
+    text-align: center;
+  }
+
+  .modal input {
+    width: 80%;
+    padding: 12px;
+    font-size: 16px;
+    margin-bottom: 15px;
+  }
+
+  /* Popup buttons (restored larger size) */
+  .modal button {
+    margin: 10px;
+    padding: 12px 25px;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <!-- LEFT SIDE -->
+  <div class="calculator">
+    <h2>MRP Calculator</h2>
+
+    <label>MRP:</label>
+    <input type="number" id="mrp" placeholder="Enter MRP">
+
+    <label>Select Percentage:</label>
+    <select id="percentage">
+      <option value="10">10%</option>
+      <option value="15">15%</option>
+      <option value="20">20%</option>
+    </select>
+
+    <button class="calc-btn" onclick="calculateCodeNo()">Calculate</button>
+
+    <label>Code No.:</label>
+    <input type="number" id="code-no" readonly>
+
+    <label>ABU Fashion Code No.:</label>
+    <input type="number" id="abu-code-no" readonly>
+
+    <div class="slide-container" id="slider">
+      <div class="slide-handle" id="handle">→ Slide</div>
+      <div class="slide-text">Slide to Add</div>
+    </div>
+
+    <button class="toggle-billing-btn" onclick="toggleBilling()">Open Billing Panel</button>
+  </div>
+
+  <!-- RIGHT SIDE -->
+  <div class="billing" id="billingPanel">
+    <h2>Billing List</h2>
+
+    <table id="bill-table">
+      <tr>
+        <th>MRP</th>
+        <th>Qty</th>
+        <th>Total</th>
+        <th>❌</th>
+      </tr>
+    </table>
+
+    <div id="grand-total">Grand Total: ₹0</div>
+  </div>
+
+</div>
+
+<!-- POPUP FOR QUANTITY -->
+<div class="modal" id="qtyModal">
+  <div class="modal-content">
+    <h3>Enter Quantity</h3>
+    <input type="number" id="qty-input" placeholder="Quantity" min="1">
+    <br>
+    <button onclick="addToBill()">Add</button>
+    <button onclick="closeModal()">Cancel</button>
+  </div>
+</div>
+
+<!-- DELETE CONFIRM POPUP -->
+<div class="modal" id="deleteModal">
+  <div class="modal-content">
+    <h3>Do you want to delete this item?</h3>
+    <button id="confirmDelete">Yes</button>
+    <button onclick="closeDeleteModal()">Cancel</button>
+  </div>
+</div>
+
+<script>
+let selectedMRP = 0;
+let deleteRowElement = null;
+
+// ----------------------
+// TOGGLE BILLING PANEL
+// ----------------------
+function toggleBilling() {
+  const panel = document.getElementById("billingPanel");
+  const calc = document.querySelector(".calculator");
+  if (panel.classList.contains("open")) {
+    panel.classList.remove("open");
+    calc.style.width = "100%";
+  } else {
+    panel.classList.add("open");
+    calc.style.width = "50%";
+  }
+}
+
+// ----------------------
+// REAL SLIDER BUTTON WITH VIBRATION FEEDBACK
+// ----------------------
+const handle = document.getElementById("handle");
+const slider = document.getElementById("slider");
+
+let isDragging = false;
+let startX = 0;
+
+handle.addEventListener("mousedown", startDrag);
+handle.addEventListener("touchstart", startDrag);
+
+function startDrag(e) {
+  isDragging = true;
+  startX = e.touches ? e.touches[0].clientX : e.clientX;
+}
+
+document.addEventListener("mousemove", dragMove);
+document.addEventListener("touchmove", dragMove);
+
+function dragMove(e) {
+  if (!isDragging) return;
+  let currentX = e.touches ? e.touches[0].clientX : e.clientX;
+  let diff = currentX - startX;
+
+  if (diff < 0) diff = 0;
+  if (diff > slider.offsetWidth - handle.offsetWidth) {
+    diff = slider.offsetWidth - handle.offsetWidth;
+
+    if (navigator.vibrate) navigator.vibrate(80);
+
+    handle.style.left = diff + "px";
+    isDragging = false;
+
+    calculateCodeNo();
+    openModal();
+
+    setTimeout(() => {
+      handle.style.left = "0px";
+    }, 500);
+
+    return;
+  }
+
+  handle.style.left = diff + "px";
+}
+
+document.addEventListener("mouseup", endDrag);
+document.addEventListener("touchend", endDrag);
+
+function endDrag() {
+  isDragging = false;
+  handle.style.left = "0px";
+}
+
+// ----------------------
+// SAME CALCULATION METHOD
+// ----------------------
+function calculateCodeNo() {
+  let mrp = parseFloat(document.getElementById("mrp").value);
+  let percent = parseFloat(document.getElementById("percentage").value);
+
+  if (!mrp || mrp <= 0) {
+    alert("Please enter valid MRP.");
+    return;
+  }
+
+  let newMRP = mrp + (mrp * percent / 100);
+  let code = newMRP * 2;
+  let abuCode = code + 1000;
+
+  selectedMRP = mrp;
+
+  document.getElementById("code-no").value = code.toFixed(2);
+  document.getElementById("abu-code-no").value = abuCode.toFixed(2);
+}
+
+// ----------------------
+// QUANTITY POPUP
+// ----------------------
+function openModal() {
+  document.getElementById("qtyModal").style.display = "block";
+}
+
+function closeModal() {
+  document.getElementById("qtyModal").style.display = "none";
+}
+
+// ----------------------
+// ADD TO BILL + AUTOSAVE
+// ----------------------
+function addToBill() {
+  let qty = parseInt(document.getElementById("qty-input").value);
+  if (!qty || qty <= 0) {
+    alert("Enter valid quantity");
+    return;
+  }
+
+  let total = selectedMRP * qty;
+
+  let table = document.getElementById("bill-table");
+  let row = table.insertRow(-1);
+
+  row.innerHTML = `
+    <td>${selectedMRP}</td>
+    <td>${qty}</td>
+    <td>${total}</td>
+    <td class="delete-btn" onclick="confirmDelete(this)">❌</td>
+  `;
+
+  updateGrandTotal();
+  saveBill(); // autosave
+  closeModal();
+  document.getElementById("qty-input").value = "";
+}
+
+// ----------------------
+// DELETE CONFIRMATION + AUTOSAVE
+// ----------------------
+function confirmDelete(btn) {
+  deleteRowElement = btn.parentNode;
+  document.getElementById("deleteModal").style.display = "block";
+}
+
+document.getElementById("confirmDelete").addEventListener("click", () => {
+  if (deleteRowElement) {
+    deleteRowElement.parentNode.removeChild(deleteRowElement);
+    updateGrandTotal();
+    saveBill(); // autosave
+    deleteRowElement = null;
+    closeDeleteModal();
+  }
+});
+
+function closeDeleteModal() {
+  document.getElementById("deleteModal").style.display = "none";
+}
+
+// ----------------------
+// UPDATE GRAND TOTAL
+// ----------------------
+function updateGrandTotal() {
+  let table = document.getElementById("bill-table");
+  let total = 0;
+
+  for (let i = 1; i < table.rows.length; i++) {
+    total += parseFloat(table.rows[i].cells[2].innerText);
+  }
+
+  document.getElementById("grand-total").innerText = "Grand Total: ₹" + total;
+}
+
+// ----------------------
+// AUTOSAVE BILL DATA
+// ----------------------
+function saveBill() {
+  let table = document.getElementById("bill-table");
+  let billData = [];
+
+  for (let i = 1; i < table.rows.length; i++) {
+    let row = table.rows[i];
+    billData.push({
+      mrp: row.cells[0].innerText,
+      qty: row.cells[1].innerText,
+      total: row.cells[2].innerText
+    });
+  }
+
+  localStorage.setItem("billData", JSON.stringify(billData));
+  localStorage.setItem("grandTotal", document.getElementById("grand-total").innerText);
+}
+
+function loadBill() {
+  let billData = JSON.parse(localStorage.getItem("billData"));
+  let grandTotal = localStorage.getItem("grandTotal");
+
+  if (billData && billData.length > 0) {
+    let table = document.getElementById("bill-table");
+    for (let item of billData) {
+      let row = table.insertRow(-1);
+      row.innerHTML = `
+        <td>${item.mrp}</td>
+        <td>${item.qty}</td>
+        <td>${item.total}</td>
+        <td class="delete-btn" onclick="confirmDelete(this)">❌</td>
+      `;
+    }
+    if (grandTotal) {
+      document.getElementById("grand-total").innerText = grandTotal;
+    }
+  }
+}
+
+// Load saved bill on page load
+window.onload = function() {
+  loadBill();
+};
+</script>
+
+</body>
+</html>
